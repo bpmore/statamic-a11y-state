@@ -67,10 +67,11 @@ final class Validator
 
         foreach ($profile->requiredFor($statement->status) as $disclosure) {
             if ($disclosure->key === 'exceptions') {
-                if ($statement->status->isClaim() && $statement->status !== ConformanceStatus::FullyConformant && $statement->exceptions === [] && $external === []) {
+                $openExternal = array_filter($external, fn (KnownException $exception) => $exception->isOpen());
+                if ($statement->status->isClaim() && $statement->status !== ConformanceStatus::FullyConformant && $statement->openExceptions() === [] && $openExternal === []) {
                     $problems[] = Problem::error(
                         Problem::MISSING_EXCEPTIONS,
-                        "The {$profile->name} profile requires the known exceptions to be listed when the statement claims {$statement->status->label()}, and none are.",
+                        "The {$profile->name} profile requires current exceptions to be listed when the statement claims {$statement->status->label()}, and none are.",
                         'exceptions',
                     );
                 }
