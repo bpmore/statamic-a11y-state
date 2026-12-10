@@ -6,6 +6,7 @@ use Bpmore\A11yState\Statement\ConformanceStatus;
 use Bpmore\A11yState\Statement\Disclosure;
 use Bpmore\A11yState\Statement\Generator;
 use Bpmore\A11yState\Statement\IncompleteStatement;
+use Bpmore\A11yState\Statement\KnownException;
 use Bpmore\A11yState\Statement\Problem;
 use Bpmore\A11yState\Statement\Validator;
 
@@ -84,6 +85,20 @@ it('does not require the exceptions list under the W3C profile, which marks them
 
     expect(Validator::errors(checker()->check($partial, at())))->toBe([]);
 });
+
+it('requires a current exception when the profile requires disclosure of nonconformance', function (ConformanceStatus $status) {
+    $resolved = exception('resolved', status: KnownException::RESOLVED);
+    $open = exception('open');
+    $statement = completeStatement('en301549', $status)->withExceptions([$resolved]);
+    $errors = fn (array $external = []) => array_map(
+        fn (Problem $problem) => $problem->code,
+        Validator::errors(checker()->check($statement, at(), $external)),
+    );
+
+    expect($errors())->toBe([Problem::MISSING_EXCEPTIONS])
+        ->and($errors([$resolved]))->toBe([Problem::MISSING_EXCEPTIONS])
+        ->and($errors([$open]))->toBe([]);
+})->with([ConformanceStatus::PartiallyConformant, ConformanceStatus::NonConformant]);
 
 it('refuses a statement under a profile that is not configured', function () {
     $statement = completeStatement('w3c')->withProfile('made_up');
